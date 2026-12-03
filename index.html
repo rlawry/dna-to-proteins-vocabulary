@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNA to Protein Vocab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quick, friendly test-prep game; one thing on screen at a time
+   IDEA: each right answer builds one rung of a DNA ladder; the start ladder is your saved mastery
+   PICTURE: ladder strip; a flat cell model for "read the model"; a flow chart with blanks
+   COLOUR and TYPE: white ground, ink, four flat base colours; Courier Prime like the packet; no gradients
+   LAYOUT: one full window per screen, never scrolls */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16161a,#eceae4);--mute:light-dark(#5d5d66,#a3a3ab);
+--line:light-dark(#d4d4da,#3a3d45);--card:light-dark(#f3f3ef,#1c1f24);
+--A:#e4572e;--T:#2e86ab;--G:#e8a33d;--C:#3a9e6a;--ok:#3a9e6a;--no:#d1453b;--fs:1;
+--cyto:light-dark(#e6f1f6,#1a2630);--nuc:light-dark(#e9e3f7,#2a2540);--env:light-dark(#6c5bb3,#a597e6);
+--rna:#d6457f;--q:light-dark(#b5197a,#f07cc0);--ans:light-dark(#2a7a4b,#8fe3a8);--ribo:light-dark(#9fd8e0,#2f6f78);--trna:#e8a33d;--aa:#3a9e6a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;border-radius:0!important}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 "Courier Prime","Courier New",Courier,monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--T);outline-offset:2px}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;padding:clamp(10px,2.6vmin,26px) max(4vw,14px);max-width:980px;margin:0 auto;gap:clamp(6px,1.6vh,14px)}
+[hidden]{display:none!important}
+
+/* ladder */
+.ladder{display:flex;gap:3px;border-top:4px solid var(--ink);border-bottom:4px solid var(--ink);padding:0 3px;flex:none}
+.rung{flex:1;display:flex;flex-direction:column;gap:2px;padding:3px 0}
+.rung span{flex:1;display:grid;place-items:center;font-weight:700;color:#fff;border-radius:2px;font-size:clamp(9px,1.7vmin,14px)}
+.rung.empty span{border-left:2px dashed var(--line)}
+.rung.miss span:first-child{background:var(--line);color:var(--mute)}
+.rung.new span{animation:pop .3s ease-out}
+@keyframes pop{from{transform:scaleY(.2)}to{transform:none}}
+
+/* start */
+#start{justify-content:center;align-items:center;text-align:center}
+#start h1{font-size:clamp(28px,6.4vmin,54px);line-height:1.05;margin:0}
+.tag{color:var(--mute);margin:0;font-size:clamp(13px,2.2vmin,17px);max-width:36em}
+#start .ladder{width:min(100%,620px);height:clamp(40px,8vh,74px)}
+.pick{display:flex;flex-direction:column;gap:6px;align-items:center}
+.mrow{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;align-items:center}
+.mrow b{min-width:4.5em;text-align:right}
+.pick b{font-size:13px;color:var(--mute);font-weight:400}
+.pick button{min-height:42px;padding:5px 11px;border:2px solid var(--ink);background:var(--bg);border-radius:6px;font-size:clamp(13px,2vmin,15px)}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.small{font-size:clamp(12px,1.9vmin,14px);color:var(--mute);margin:0}
+.wd{white-space:nowrap}.ch{display:inline-block;will-change:transform}
+@keyframes c-def{0.0%{background:hsl(348 85% 72%)}12.5%{background:hsl(343 85% 78%)}25.0%{background:hsl(330 85% 80%)}37.5%{background:hsl(317 85% 78%)}50.0%{background:hsl(312 85% 72%)}62.5%{background:hsl(317 85% 66%)}75.0%{background:hsl(330 85% 64%)}87.5%{background:hsl(343 85% 66%)}100.0%{background:hsl(348 85% 72%)}}
+.pick button[aria-pressed=true][data-k=def]{animation:c-def 3.2s linear infinite;background:hsl(330 85% 72%)}
+@keyframes c-word{0.0%{background:hsl(42 95% 70%)}12.5%{background:hsl(38 95% 76%)}25.0%{background:hsl(28 95% 78%)}37.5%{background:hsl(18 95% 76%)}50.0%{background:hsl(14 95% 70%)}62.5%{background:hsl(18 95% 64%)}75.0%{background:hsl(28 95% 62%)}87.5%{background:hsl(38 95% 64%)}100.0%{background:hsl(42 95% 70%)}}
+.pick button[aria-pressed=true][data-k=word]{animation:c-word 3.2s linear infinite;background:hsl(28 95% 70%)}
+@keyframes c-type{0.0%{background:hsl(76 90% 62%)}12.5%{background:hsl(72 90% 68%)}25.0%{background:hsl(62 90% 70%)}37.5%{background:hsl(52 90% 68%)}50.0%{background:hsl(48 90% 62%)}62.5%{background:hsl(52 90% 56%)}75.0%{background:hsl(62 90% 54%)}87.5%{background:hsl(72 90% 56%)}100.0%{background:hsl(76 90% 62%)}}
+.pick button[aria-pressed=true][data-k=type]{animation:c-type 3.2s linear infinite;background:hsl(62 90% 62%)}
+@keyframes c-model{0.0%{background:hsl(188 80% 62%)}12.5%{background:hsl(183 80% 68%)}25.0%{background:hsl(172 80% 70%)}37.5%{background:hsl(161 80% 68%)}50.0%{background:hsl(156 80% 62%)}62.5%{background:hsl(161 80% 56%)}75.0%{background:hsl(172 80% 54%)}87.5%{background:hsl(183 80% 56%)}100.0%{background:hsl(188 80% 62%)}}
+.pick button[aria-pressed=true][data-k=model]{animation:c-model 3.2s linear infinite;background:hsl(172 80% 62%)}
+@keyframes c-flow{0.0%{background:hsl(280 90% 76%)}12.5%{background:hsl(275 90% 81%)}25.0%{background:hsl(262 90% 83%)}37.5%{background:hsl(249 90% 81%)}50.0%{background:hsl(244 90% 76%)}62.5%{background:hsl(249 90% 71%)}75.0%{background:hsl(262 90% 69%)}87.5%{background:hsl(275 90% 71%)}100.0%{background:hsl(280 90% 76%)}}
+.pick button[aria-pressed=true][data-k=flow]{animation:c-flow 3.2s linear infinite;background:hsl(262 90% 76%)}
+.pick button[aria-pressed=true]{color:#16161a!important;border-color:#16161a!important;font-weight:700;transform:translateY(-1px);box-shadow:3px 3px 0 var(--ink)}
+.big.play{background:#1f9d4a;color:#fff;border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);letter-spacing:.06em;font-size:clamp(24px,4.4vmin,34px);min-width:240px;animation:bob 1.8s ease-in-out infinite;transition:transform .12s,box-shadow .12s}
+.big.play:hover{background:#22b052;transform:translate(-3px,-3px) rotate(-1.5deg);box-shadow:9px 9px 0 var(--ink);animation-play-state:paused}
+.big.play:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--ink)}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-3px) rotate(-1deg)}75%{transform:translateY(-1px) rotate(1deg)}}
+.big{min-height:56px;min-width:220px;padding:8px 32px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-size:clamp(20px,3.4vmin,26px);font-weight:700}
+.plain{min-height:42px;padding:5px 14px;border:2px solid var(--ink);background:var(--bg);border-radius:8px;font-size:14px}
+.link{background:none;border:0;text-decoration:underline;color:var(--mute);font-size:13px;min-height:42px;padding:0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+
+/* game */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;font-size:clamp(13px,2.1vmin,16px);color:var(--mute)}
+.bar b{color:var(--ink)}
+.bar .plain{min-height:36px;padding:3px 12px}
+#game .ladder{height:clamp(34px,7vh,64px)}
+.card{flex:1;display:flex;flex-direction:column;background:var(--card);border-radius:12px;padding:clamp(10px,2.4vmin,24px);overflow:hidden;font-size:calc(var(--fs)*clamp(15px,calc(1.6vmin + .9vw),26px));min-height:0}
+.prompt{color:var(--q);font-weight:700;font-size:1.25em;line-height:1.25;margin:0 0 .7em;text-wrap:balance;}
+.prompt.word{font-size:2.1em;text-align:center;margin:.2em 0 .6em}
+.ask{font-size:.72em;color:var(--mute);margin:0 0 .25em}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em;flex:none}
+.opts.one{grid-template-columns:minmax(0,1fr)}
+.opts.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.opt{color:var(--ans);min-height:46px;text-align:left;padding:.45em .7em;border:2px solid var(--ink);background:var(--bg);border-radius:8px;display:flex;gap:.6em;align-items:center;font-size:1em;line-height:1.25}
+.opt kbd{font:inherit;font-weight:700;font-size:.72em;border:1.5px solid currentColor;border-radius:4px;padding:0 .4em;flex:none}
+.opt.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt kbd{color:inherit}
+.opt.wrong{background:var(--no);border-color:var(--no);color:#fff}
+.opt:disabled{cursor:default}
+.typebox{display:flex;gap:.5em}
+.typebox input{color:var(--ans)!important;flex:1;min-height:50px;font:inherit;font-size:max(16px,1.1em);padding:.4em .7em;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink)}
+.go{min-height:48px;padding:.35em 1.2em;border:0;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:700;font-size:1em;flex:none}
+.go:disabled{opacity:.35;cursor:default}
+.fb{margin-top:auto;padding-top:.6em;display:flex;align-items:center;gap:1em;justify-content:space-between;flex:none}
+.fb p{margin:0;font-size:.92em}
+.fb .go{margin-left:auto}
+.y{color:var(--ok);font-weight:700}.n{color:var(--no);font-weight:700}
+
+/* model */
+.model{flex:1;min-height:110px;margin-bottom:.6em;position:relative}
+.model svg{position:absolute;inset:0;width:100%;height:100%}
+.model text{font-family:"Courier Prime","Courier New",monospace}
+
+/* flow chart */
+.flow{flex:1 0 auto;display:grid;align-content:center;gap:.35em;margin-bottom:.5em}
+.flow.wide{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.15fr)}
+.flow.tall{grid-template-columns:minmax(0,1fr)}
+.node{border:2.5px solid var(--ink);border-radius:10px;background:var(--bg);padding:.35em .3em;text-align:center;font-weight:700;display:grid;place-items:center;min-height:2.6em}
+.arr{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:.78em;line-height:1.15;gap:.15em}
+.arr .sym{font-size:1.5em;line-height:1;font-weight:700}
+.arr .where{color:var(--mute)}
+.flow.tall{gap:.2em}.flow.tall .node{min-height:2em;padding:.15em .3em}.flow.tall .arr{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:.35em;font-size:.82em}.flow.tall .arr .sym{font-size:1.2em}.flow.tall .slot{min-height:1.8em}
+.slot{min-height:2.1em;min-width:5.5em;border:2px dashed var(--ink);border-radius:7px;background:var(--bg);padding:.1em .4em;font-weight:700;font-size:1em}
+.node .slot{width:100%}
+.slot.on{border-style:solid;border-width:3px;outline:3px solid var(--T);outline-offset:1px}
+.slot.full{border-style:solid}
+.slot.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.slot.wrong{background:var(--no);border-color:var(--no);color:#fff}
+.slot small{display:block;font-weight:400;font-size:.8em}
+.bank{display:flex;flex-wrap:wrap;gap:.4em;justify-content:center;flex:none}
+.bank button{color:var(--ans);min-height:40px;padding:.2em .7em;border:2px solid var(--ink);border-radius:20px;background:var(--bg);font-size:.95em}
+.bank button.used{opacity:.3}
+
+/* results */
+#done{justify-content:center;align-items:center;text-align:center}
+#done .score{font-size:clamp(44px,11vmin,84px);font-weight:700;line-height:1}
+#done .msg{font-size:clamp(16px,2.8vmin,22px);margin:0;font-weight:700}
+.missed{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:720px;overflow:hidden;max-height:26vh}
+.missed span{border:1.5px solid var(--no);color:var(--no);border-radius:20px;padding:2px 10px;font-size:clamp(12px,2vmin,15px)}
+#done .ladder{width:min(100%,600px);height:clamp(36px,7vh,60px)}
+
+/* cards */
+#cards{align-items:center}
+.flip{flex:1;width:min(100%,640px);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border:3px solid var(--ink);border-radius:14px;background:var(--card);padding:clamp(14px,4vmin,40px);overflow:hidden}
+.flip .w{font-size:clamp(30px,7vmin,54px);font-weight:700;line-height:1.1}
+.flip .d{font-size:clamp(16px,3vmin,24px);line-height:1.35;margin-top:.8em}
+.flip .hint{font-size:13px;color:var(--mute);margin-top:1.2em}
+
+/* reset dialog */
+.veil{position:fixed;inset:0;background:light-dark(rgba(22,22,26,.55),rgba(0,0,0,.7));display:grid;place-items:center;padding:16px;z-index:5}
+.dlg{background:var(--bg);border:3px solid var(--ink);border-radius:14px;padding:clamp(16px,4vmin,28px);max-width:440px;width:100%}
+.dlg h2{margin:0 0 .4em;font-size:22px}
+.dlg p{margin:0 0 .8em}
+.dlg input{width:100%;min-height:48px;font:inherit;font-size:18px;padding:6px 10px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);margin-bottom:12px}
+.erase{min-height:46px;padding:6px 16px;border:0;border-radius:8px;background:var(--no);color:#fff;font-weight:700}
+.erase:disabled{opacity:.35;cursor:default}
+@media(max-width:600px){.opts,.opts.four{grid-template-columns:repeat(2,minmax(0,1fr))}.opts.one{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+
+<section class="screen" id="start">
+  <h1>DNA to Protein Vocab</h1>
+  <p class="tag">Answer questions to build DNA. This ladder is your progress: one rung for each word you have mastered.</p>
+  <div class="ladder" id="prog" aria-hidden="true"></div>
+  <p class="small" id="progText"></p>
+  <div class="pick" id="modes" role="group" aria-label="Mode"></div>
+  <button class="big play" id="play">PLAY ▶</button>
+  <div class="row"><button class="plain" id="study">Study cards</button><button class="link" id="resetBtn">Reset progress</button></div>
+</section>
+
+<section class="screen" id="game" hidden>
+  <div class="bar"><span id="qlabel">Question <b id="qn">1</b>/<b id="qt">12</b></span><span>Score <b id="sc">0</b></span><span>Streak <b id="st">0</b></span><button class="plain" id="quit">Menu</button></div>
+  <div class="ladder" id="ladder" aria-label="Your DNA ladder for this round"></div>
+  <div class="card" id="card" aria-live="polite"></div>
+</section>
+
+<section class="screen" id="done" hidden>
+  <div class="score" id="final"></div>
+  <p class="msg" id="msg"></p>
+  <div class="ladder" id="ladder2" aria-hidden="true"></div>
+  <p class="small" id="missLabel">You missed:</p>
+  <div class="missed" id="missed"></div>
+  <div class="row" id="againRow"><button class="big" id="again">Practice missed</button></div>
+  <div class="row"><button class="plain" id="fresh">New round</button><button class="plain" id="menu">Menu</button></div>
+</section>
+
+<section class="screen" id="cards" hidden>
+  <div class="bar" style="width:100%"><span>Card <b id="cn">1</b>/<b id="ct">1</b></span><button class="plain" id="cback">Menu</button></div>
+  <button class="flip" id="flip" aria-live="polite"></button>
+  <div class="row"><button class="plain" id="prev">Back</button><button class="plain" id="shuf">Shuffle</button><button class="go" id="nextc">Next card</button></div>
+</section>
+
+<div class="veil" id="resetDlg" hidden role="dialog" aria-modal="true" aria-labelledby="rh">
+  <div class="dlg">
+    <h2 id="rh">Erase your progress?</h2>
+    <p>This erases every mastered word and all your scores on this device. It cannot be undone.</p>
+    <p class="small">To be sure, type <b>RESET</b> below.</p>
+    <input id="resetIn" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Type RESET to confirm">
+    <div class="row" style="justify-content:flex-end"><button class="plain" id="keep">Keep my progress</button><button class="erase" id="erase" disabled>Erase</button></div>
+  </div>
+</div>
+
+<script>
+{
+// ---------------- vocabulary (from the "From DNA to Protein" animation and its vocabulary sheet)
+const WORDS = [
+ ["chromosome","A long DNA molecule, tightly coiled and packed in the nucleus. It holds hundreds to thousands of genes."],
+ ["DNA","A double strand built from four bases (A, T, G and C). Its base order is the code for building proteins.",["deoxyribonucleic acid"]],
+ ["base","One of the letters of the genetic code: A, T, G and C in DNA, with U in place of T in RNA.",["nitrogenous base","bases"]],
+ ["gene","One section of DNA. The order of its bases is the instructions for building one protein."],
+ ["nucleus","The part of the cell that holds the DNA. Transcription happens here."],
+ ["transcription","Copying a gene's DNA code into mRNA. Bases pair up: A with U, T with A, G with C."],
+ ["mRNA","Messenger RNA: the copy of a gene that carries the code out of the nucleus. It uses U in place of T.",["messenger rna"]],
+ ["nuclear pore","An opening in the nucleus that mRNA passes through to reach the cytoplasm.",["pore"]],
+ ["cytoplasm","The part of the cell outside the nucleus, where ribosomes build proteins."],
+ ["ribosome","The cell part that clamps onto mRNA and builds proteins by reading its code."],
+ ["codon","Three mRNA bases read together. Most codons stand for one amino acid."],
+ ["tRNA","Transfer RNA: delivers an amino acid. Its three bases match the codon so the right amino acid arrives.",["transfer rna"]],
+ ["amino acid","A building block of proteins. The ribosome links them into a chain."],
+ ["stop codon","A codon that ends the amino acid chain and releases it from the ribosome."],
+ ["translation","Turning the mRNA code, codon by codon, into a chain of amino acids."],
+ ["protein","A chain of amino acids folded into a 3-D shape. The order of the amino acids decides the shape."],
+ ["function","The job a protein does in a cell. A protein's shape determines it."],
+ ["enzyme","A protein that speeds up a chemical reaction. Its shape must fit its target."],
+ ["trait","A characteristic, such as flower color, produced by proteins at work in cells."],
+ ["mutation","A change in the bases of DNA. It can change the protein, and that can change the trait."],
+ ["determines","Decides or controls. The structure of DNA ____ the structure of proteins.",["determine"]]
+].map(([w,d,alt])=>({w,d,alt:alt||[]}));
+
+// ---------------- read-the-model questions
+const PARTS={A:"DNA",B:"gene",C:"mRNA",D:"nuclear pore",E:"nucleus",F:"cytoplasm",G:"ribosome",H:"codon",I:"tRNA",J:"amino acid",K:"protein"};
+const LETTERS=Object.keys(PARTS);
+const MODEL_Q=[
+  ...LETTERS.map(L=>({id:"id"+L,hl:L,q:"What is part "+L+"?",a:PARTS[L],pool:Object.values(PARTS)})),
+  {id:"ar1",arrow:1,q:"What process does arrow 1 show?",a:"transcription",pool:["transcription","translation","mutation","determines"]},
+  {id:"ar2",arrow:2,q:"What process does arrow 2 show?",a:"translation",pool:["transcription","translation","mutation","determines"]},
+  {id:"wC",q:"Which letter is the copy of a gene that carries the code out of the nucleus?",a:"C",pool:LETTERS},
+  {id:"wG",q:"Which letter shows where proteins are built?",a:"G",pool:LETTERS},
+  {id:"wI",q:"Which letter delivers an amino acid to the ribosome?",a:"I",pool:LETTERS},
+  {id:"wB",q:"Which letter is the section of DNA with the instructions for one protein?",a:"B",pool:LETTERS},
+  {id:"wH",q:"Which letter shows three mRNA bases read together?",a:"H",pool:LETTERS},
+  {id:"wD",q:"Which letter is the opening the mRNA passes through?",a:"D",pool:LETTERS},
+  {id:"wE",q:"Which letter shows where transcription happens?",a:"E",pool:LETTERS},
+  {id:"wK",q:"Which letter is the chain that folds into a 3-D shape?",a:"K",pool:LETTERS}
+];
+
+// ---------------- flow chart
+const FLOW=[
+  {id:"n0",kind:"node",a:"gene"},{id:"a0",kind:"arr",a:"transcription",where:["in the","nucleus","w0"]},
+  {id:"n1",kind:"node",a:"mRNA"},{id:"a1",kind:"arr",a:"translation",where:["at the","ribosome","w1"]},
+  {id:"n2",kind:"node",a:"amino acids"},{id:"a2",kind:"arr",a:"fold into",fixed:true},
+  {id:"n3",kind:"node",a:"protein"},{id:"a3",kind:"arr",a:"determines",pre:"its shape"},
+  {id:"n4",kind:"node",a:"function"},{id:"a4",kind:"arr",a:"produces",fixed:true},
+  {id:"n5",kind:"node",a:"trait"}
+];
+const BLANKABLE=["n0","n1","n2","n3","n4","n5","a0","a1","a3","w0","w1"];
+const ANS={};FLOW.forEach(f=>{ANS[f.id]=f.a;if(f.where)ANS[f.where[2]]=f.where[1]});
+const DISTRACT=["tRNA","codon","chromosome","mutation","cytoplasm","enzyme","stop codon"];
+
+const MODES=[["def","Meaning → word","w"],["word","Word → meaning","w"],["type","Type the word","w"],["model","Read the model","m"],["flow","Complete the flow chart","m"]];
+const PAIRS=[["A","T"],["T","A"],["G","C"],["C","G"]];
+
+// ---------------- saved progress
+const KEY="dnaProteinVocab.v1";
+const blank=()=>({words:{},model:{right:0,tries:0},flow:{perfect:0,tries:0},best:{}});
+let P=blank();
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.words)P=Object.assign(blank(),s)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+function mark(w,ok){const s=P.words[w]||(P.words[w]={r:0,t:0,s:0});s.t++;if(ok){s.r++;s.s++}else s.s=0}
+const mastered=w=>(P.words[w]?.s||0)>=2;
+
+// ---------------- state
+let mode=(()=>{try{return localStorage.getItem(KEY+".mode")||"def"}catch(e){return"def"}})();
+if(!MODES.some(m=>m[0]===mode))mode="def";
+let deck=[],i=0,score=0,streak=0,missed=[],rungs=[],answered=false,opts=null,total=0;
+let flowBlanks=[],flowFill={},flowActive=null,flowRound=0;
+let ci=0,cardOrder=WORDS.slice(),showDef=false;
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a};
+const norm=s=>s.toLowerCase().replace(/[^a-z]/g,"");
+function show(id){for(const s of ["start","game","done","cards"])$(s).hidden=s!==id;if(id==="start")home()}
+
+function ladderHTML(n,r,animateLast){
+  return Array.from({length:n},(_,k)=>{
+    const x=r[k],nw=animateLast&&k===r.length-1?" new":"";
+    if(!x)return'<div class="rung empty"><span></span><span></span></div>';
+    if(x==="x")return'<div class="rung miss'+nw+'"><span>x</span><span></span></div>';
+    return'<div class="rung'+nw+'"><span style="background:var(--'+x[0]+')">'+x[0]+'</span><span style="background:var(--'+x[1]+')">'+x[1]+'</span></div>';
+  }).join("");
+}
+
+// ---------------- start screen
+function home(){
+  const m=WORDS.filter(x=>mastered(x.w)).length;
+  $("prog").innerHTML=ladderHTML(WORDS.length,WORDS.map((x,k)=>mastered(x.w)?PAIRS[k%4]:null),false);
+  const bits=["Words mastered: "+m+"/"+WORDS.length];
+  if(P.model.tries)bits.push("Model: "+P.model.right+"/"+P.model.tries+" right");
+  if(P.flow.tries)bits.push("Flow charts: "+P.flow.perfect+" perfect");
+  $("progText").textContent=bits.join("  ·  ")+(m?"":"  (answer a word right 2 times in a row to master it)");
+  splitChars($("progText"));
+}
+// easter egg: characters spin up, fly off, and fade back home
+function splitChars(el){
+  const t=el.textContent;
+  el.setAttribute("aria-label",t);
+  el.innerHTML=t.split(/(\s+)/).map(w=>/^\s+$/.test(w)?w:'<span class="wd" aria-hidden="true">'+[...w].map(c=>'<span class="ch">'+esc(c)+'</span>').join("")+'</span>').join("");
+}
+function fly(el){
+  if(el._flying)return;
+  el._flying=true;
+  const a=Math.random()*Math.PI*2,d=Math.max(innerWidth,innerHeight)*(0.8+Math.random()*0.5);
+  const dx=Math.cos(a)*d,dy=Math.sin(a)*d-160,r=(Math.random()<.5?-1:1)*(540+Math.random()*540);
+  const anim=el.animate([
+    {transform:"none",opacity:1},
+    {transform:"translate(0,-14px) rotate("+(r*.35).toFixed(0)+"deg) scale(1.25)",opacity:1,offset:.14},
+    {transform:"translate("+dx.toFixed(0)+"px,"+dy.toFixed(0)+"px) rotate("+r.toFixed(0)+"deg) scale(.7)",opacity:0,offset:.5},
+    {transform:"scale(.2)",opacity:0,offset:.72},
+    {transform:"none",opacity:1}
+  ],{duration:2600+Math.random()*900,easing:"ease-in-out"});
+  anim.onfinish=anim.oncancel=()=>{el._flying=false};
+}
+$("start").addEventListener("pointerover",e=>{
+  const el=e.target.closest(".ch, #prog .rung");
+  if(el)fly(el);
+});
+$("modes").innerHTML='<div class="mrow"><b>Words:</b>'+MODES.filter(m=>m[2]==="w").map(([k,l])=>'<button data-k="'+k+'">'+esc(l)+'</button>').join("")+'</div>'+
+  '<div class="mrow"><b>Models:</b>'+MODES.filter(m=>m[2]==="m").map(([k,l])=>'<button data-k="'+k+'">'+esc(l)+'</button>').join("")+'</div>';
+function paintModes(){$("modes").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===mode))}
+$("modes").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.k;try{localStorage.setItem(KEY+".mode",mode)}catch(e){}paintModes()}));
+splitChars(document.querySelector("#start h1"));splitChars(document.querySelector("#start .tag"));
+paintModes();home();
+
+// ---------------- round control
+function bar(){
+  $("ladder").innerHTML=ladderHTML(total,rungs,answered);
+  $("qn").textContent=Math.min(i+1,deck.length);$("qt").textContent=deck.length;
+  $("sc").textContent=score;$("st").textContent=streak;
+}
+function start(list){
+  i=0;score=0;streak=0;missed=[];rungs=[];answered=false;
+  if(mode==="flow"){deck=[0,1,2];total=15;$("qlabel").firstChild.textContent="Chart "}
+  else{
+    $("qlabel").firstChild.textContent="Question ";
+    const src=list||(mode==="model"?MODEL_Q:WORDS);
+    const n=mode==="model"?10:12;
+    // words not yet mastered come first
+    const pri=mode==="model"?shuffle(src):shuffle(src).sort((a,b)=>mastered(a.w)-mastered(b.w));
+    deck=pri.slice(0,Math.min(n,src.length));deck=shuffle(deck);total=deck.length;
+  }
+  show("game");ask();
+}
+function fit(){
+  const c=$("card");let f=1;c.style.setProperty("--fs",f);
+  while(c.scrollHeight>c.clientHeight+1&&f>.5){f-=.05;c.style.setProperty("--fs",f.toFixed(2))}
+}
+const QCOL=[["#b5197a","#f07cc0"],["#8a3aa8","#d4a0f2"],["#c2366b","#ff9cc0"],["#9c2f9a","#e8a0e6"],["#6f4bc2","#bfaaf5"]];
+const ACOL=[["#2a7a4b","#8fe3a8"],["#22709e","#8cc8f0"]];
+function paint(){const c=$("card"),q=QCOL[i%QCOL.length],a=ACOL[i%2];
+  c.style.setProperty("--q","light-dark("+q[0]+","+q[1]+")");c.style.setProperty("--ans","light-dark("+a[0]+","+a[1]+")")}
+function ask(){
+  answered=false;bar();paint();
+  if(mode==="model")return askModel();
+  if(mode==="flow")return askFlow();
+  const it=deck[i],c=$("card");
+  if(mode==="type"){
+    c.innerHTML='<p class="prompt">'+esc(it.d)+'</p>'+
+      '<form class="typebox" id="tf"><input id="ti" placeholder="type the word" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type the word"><button class="go" type="submit">Check</button></form>'+
+      '<div class="fb" id="fb"></div>';
+    $("ti").focus();
+    $("tf").addEventListener("submit",e=>{e.preventDefault();answered?next():checkTyped()});
+  }else{
+    opts=shuffle([it,...shuffle(WORDS.filter(x=>x!==it)).slice(0,3)]);
+    const w=mode==="word";
+    c.innerHTML=
+      '<p class="prompt'+(w?' word':'')+'">'+esc(w?it.w:it.d)+'</p>'+
+      '<div class="opts'+(w?' one':'')+'">'+opts.map((o,k)=>'<button class="opt" data-k="'+k+'"><kbd>'+(k+1)+'</kbd><span>'+esc(w?o.d:o.w)+'</span></button>').join("")+'</div>'+
+      '<div class="fb" id="fb"></div>';
+    c.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>pick(+b.dataset.k)));
+  }
+  fit();
+}
+function addRung(ok){if(ok){score++;streak++;rungs.push(PAIRS[Math.floor(Math.random()*4)])}else{streak=0;rungs.push("x")}}
+function feedback(ok,answerText){
+  answered=true;bar();
+  $("fb").innerHTML='<p>'+(ok?'<span class="y">Right!</span>':'<span class="n">Not quite.</span>'+(answerText?' Answer: <b>'+esc(answerText)+'</b>':''))+'</p>'+
+    '<button class="go" id="nx">'+(i+1<deck.length?"Next":"Finish")+'</button>';
+  $("nx").addEventListener("click",next);
+  if(mode!=="type")$("nx").focus();
+  fit();
+}
+function result(ok,it){
+  addRung(ok);mark(it.w,ok);save();
+  if(!ok&&!missed.includes(it))missed.push(it);
+  feedback(ok,mode==="word"?"":it.w);
+}
+function pick(k){
+  if(answered)return;
+  const it=deck[i],bs=$("card").querySelectorAll(".opt");
+  if(mode==="model"){
+    bs.forEach((b,j)=>{b.disabled=true;if(opts[j]===it.a)b.classList.add("right")});
+    const ok=opts[k]===it.a;if(!ok)bs[k].classList.add("wrong");
+    addRung(ok);P.model.tries++;if(ok)P.model.right++;save();
+    if(!ok&&!missed.includes(it))missed.push(it);
+    showModel(it,true);
+    return feedback(ok,it.a);
+  }
+  bs.forEach((b,j)=>{b.disabled=true;if(opts[j]===it)b.classList.add("right")});
+  if(opts[k]!==it)bs[k].classList.add("wrong");
+  result(opts[k]===it,it);
+}
+function checkTyped(){
+  const it=deck[i],v=norm($("ti").value);if(!v)return;
+  $("ti").readOnly=true;
+  result([it.w,...it.alt].some(a=>norm(a)===v),it);
+}
+function next(){ i++; i<deck.length?ask():finish() }
+function finish(){
+  const p=score/total;
+  $("final").textContent=score+" / "+total;
+  $("msg").textContent=p===1?"A perfect strand. You are ready.":p>=.8?"Strong strand. Fix the broken rungs.":p>=.6?"Getting there. Practice what you missed.":"Study the cards, then try again.";
+  $("ladder2").innerHTML=ladderHTML(total,rungs,false);
+  const label=m=>m.w||(m.hl?"part "+m.hl:m.arrow?"arrow "+m.arrow:m.id?.startsWith("w")?m.q.replace("Which letter ","").replace(/\?$/,""):m.a||m);
+  $("missed").innerHTML=missed.map(m=>'<span>'+esc(typeof m==="string"?m:label(m))+'</span>').join("");
+  $("missLabel").hidden=!missed.length;
+  $("againRow").hidden=!missed.length||mode==="flow";
+  P.best[mode]=Math.max(P.best[mode]||0,score);save();
+  show("done");
+}
+
+// ---------------- read the model
+function modelSVG(hl,arrow,reveal){
+  const tag=(L,x,y,tx,ty)=>{
+    const on=L===hl,rv=reveal&&on;
+    return (tx!=null?'<line x1="'+x+'" y1="'+y+'" x2="'+tx+'" y2="'+ty+'" stroke="var(--ink)" stroke-width="'+(on?2.5:1.5)+'"/><circle cx="'+tx+'" cy="'+ty+'" r="3" fill="var(--ink)"/>':'')+
+      '<circle cx="'+x+'" cy="'+y+'" r="15" fill="'+(on?'var(--ink)':'var(--bg)')+'" stroke="var(--ink)" stroke-width="2.5"/>'+
+      '<text x="'+x+'" y="'+(y+6)+'" text-anchor="middle" font-size="18" font-weight="700" fill="'+(on?'var(--bg)':'var(--ink)')+'">'+L+'</text>'+
+      '';
+  };
+  const num=(n,x,y)=>{const on=n===arrow;return'<rect x="'+(x-13)+'" y="'+(y-13)+'" width="26" height="26" rx="4" fill="'+(on?'var(--ink)':'var(--bg)')+'" stroke="var(--ink)" stroke-width="2.5"/><text x="'+x+'" y="'+(y+6)+'" text-anchor="middle" font-size="17" font-weight="700" fill="'+(on?'var(--bg)':'var(--ink)')+'">'+n+'</text>'};
+  const B="ATGC";let s='';
+  s+='<rect width="800" height="420" fill="var(--cyto)"/>';
+  s+='<ellipse cx="195" cy="210" rx="180" ry="170" fill="var(--nuc)" stroke="var(--env)" stroke-width="6"/>';
+  s+='<rect x="366" y="194" width="18" height="32" fill="var(--cyto)"/>';
+  // DNA
+  for(let x=56,k=0;x<=326;x+=14,k++){const b=B[(k*7+3)%4],c={A:"T",T:"A",G:"C",C:"G"}[b];
+    s+='<line x1="'+x+'" y1="120" x2="'+x+'" y2="135" stroke="var(--'+b+')" stroke-width="6"/><line x1="'+x+'" y1="135" x2="'+x+'" y2="150" stroke="var(--'+c+')" stroke-width="6"/>'}
+  s+='<line x1="50" y1="120" x2="332" y2="120" stroke="var(--ink)" stroke-width="4"/><line x1="50" y1="150" x2="332" y2="150" stroke="var(--ink)" stroke-width="4"/>';
+  s+='<path d="M140 113 V104 H262 V113" fill="none" stroke="var(--ink)" stroke-width="2.5"/>';
+  // mRNA
+  for(let x=158;x<=292;x+=12)s+='<line x1="'+x+'" y1="195" x2="'+x+'" y2="185" stroke="var(--rna)" stroke-width="4"/>';
+  for(let x=492;x<=772;x+=12)s+='<line x1="'+x+'" y1="292" x2="'+x+'" y2="303" stroke="var(--rna)" stroke-width="4"/>';
+  // ribosome (under the mRNA)
+  s+='<ellipse cx="620" cy="258" rx="74" ry="40" fill="var(--ribo)"/><ellipse cx="620" cy="312" rx="74" ry="20" fill="var(--ribo)"/>';
+  s+='<path d="M150 195 H300 Q350 199 375 210 Q405 224 432 262 Q450 292 485 292 H780" fill="none" stroke="var(--rna)" stroke-width="5"/>';
+  // codon bracket
+  s+='<path d="M703 311 V320 H739 V311" fill="none" stroke="var(--ink)" stroke-width="2.5"/>';
+  // tRNA and chain
+  s+='<line x1="610" y1="184" x2="610" y2="200" stroke="var(--ink)" stroke-width="3"/>';
+  s+='<circle cx="598" cy="216" r="10" fill="var(--trna)"/><circle cx="622" cy="216" r="10" fill="var(--trna)"/><circle cx="610" cy="203" r="10" fill="var(--trna)"/><rect x="593" y="222" width="34" height="16" rx="4" fill="var(--trna)"/>';
+  const ch=[[510,178],[535,164],[560,178],[585,164],[610,178]];
+  s+='<polyline points="'+ch.map(p=>p.join(",")).join(" ")+'" fill="none" stroke="var(--ink)" stroke-width="3"/>';
+  ch.forEach((p,k)=>{s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="10" fill="var(--'+"CGATC"[k]+')" stroke="var(--ink)" stroke-width="1.5"/>'});
+  // arrows
+  s+='<path d="M318 156 Q334 172 316 186" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M309 182 L316 190 L322 180 Z" fill="var(--ink)"/>'+num(1,352,172);
+  s+='<path d="M548 252 Q512 238 506 200" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M499 205 L506 193 L512 205 Z" fill="var(--ink)"/>'+num(2,512,248);
+  // letters
+  s+=tag("A",60,78,82,117)+tag("B",201,70,201,103)+tag("C",520,350,520,294)+tag("D",428,176,378,207)+
+     tag("E",70,388,110,330)+tag("F",470,52,505,98)+tag("G",730,222,688,248)+tag("H",770,362,721,322)+
+     tag("I",690,182,627,214)+tag("J",660,120,616,171)+tag("K",452,140,504,172);
+  return '<svg viewBox="0 0 800 420" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Model of protein synthesis with parts labeled A to K and arrows 1 and 2">'+s+'</svg>';
+}
+function showModel(it,reveal){$("mdl").innerHTML=modelSVG(it.hl||(reveal&&it.a.length===1?it.a:null),it.arrow,reveal)}
+function askModel(){
+  const it=deck[i],c=$("card");
+  opts=shuffle([it.a,...shuffle(it.pool.filter(x=>x!==it.a)).slice(0,3)]);
+  c.innerHTML='<p class="prompt" style="margin-bottom:.4em">'+esc(it.q)+'</p><div class="model" id="mdl"></div>'+
+    '<div class="opts four">'+opts.map((o,k)=>'<button class="opt" data-k="'+k+'"><kbd>'+(k+1)+'</kbd><span>'+esc(o)+'</span></button>').join("")+'</div>'+
+    '<div class="fb" id="fb"></div>';
+  showModel(it,false);
+  c.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>pick(+b.dataset.k)));
+  fit();
+}
+
+// ---------------- complete the flow chart
+function askFlow(){
+  const ids=shuffle(BLANKABLE);
+  flowBlanks=[];const used=new Set();
+  for(const id of ids){if(flowBlanks.length===5)break;if(!used.has(ANS[id])){used.add(ANS[id]);flowBlanks.push(id)}}
+  flowFill={};flowActive=null;
+  const bank=shuffle([...flowBlanks.map(id=>ANS[id]),...shuffle(DISTRACT).slice(0,2)]);
+  const c=$("card");
+  c.innerHTML=
+    '<div class="flow" id="flow"></div><div class="bank" id="bank">'+bank.map(w=>'<button data-w="'+esc(w)+'">'+esc(w)+'</button>').join("")+'</div>'+
+    '<div class="fb" id="fb"><button class="go" id="chk" disabled>Check</button></div>';
+  flowActive=flowBlanks.slice().sort((a,b)=>BLANKABLE.indexOf(a)-BLANKABLE.indexOf(b))[0];
+  drawFlow(false);
+  $("bank").querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{if(answered)return;
+    const w=b.dataset.w;if(!flowActive)flowActive=firstEmpty();if(!flowActive)return;
+    for(const k in flowFill)if(flowFill[k]===w)delete flowFill[k];
+    flowFill[flowActive]=w;flowActive=firstEmpty();drawFlow(false)}));
+  $("chk").addEventListener("click",checkFlow);
+}
+function firstEmpty(){return flowBlanks.slice().sort((a,b)=>BLANKABLE.indexOf(a)-BLANKABLE.indexOf(b)).find(id=>!flowFill[id])||null}
+function flowResize(){if(mode==="flow"&&!$("game").hidden&&$("flow"))drawFlow(answered)}
+function slot(id,checked){
+  if(!flowBlanks.includes(id))return null;
+  const f=flowFill[id],cls=["slot"];
+  if(f)cls.push("full");if(id===flowActive&&!checked)cls.push("on");
+  let inner=f?esc(f):"&nbsp;";
+  if(checked){const ok=f===ANS[id];cls.push(ok?"right":"wrong");if(!ok)inner=(f?'<s>'+esc(f)+'</s>':'')+'<small>'+esc(ANS[id])+'</small>'}
+  return '<button class="'+cls.join(" ")+'" data-id="'+id+'" aria-label="blank">'+inner+'</button>';
+}
+function drawFlow(checked){
+  const el=$("flow"),wide=el.clientWidth>=560;
+  el.className="flow "+(wide?"wide":"tall");
+  const piece=(f,dir)=>{
+    if(f.kind==="node")return'<div class="node">'+(slot(f.id,checked)||esc(f.a))+'</div>';
+    const sym=wide?(dir==="down"?"↓":dir==="left"?"←":"→"):"↓";
+    if(!wide){const w2=slot(f.id,checked)||'<b>'+esc(f.a)+'</b>';return'<div class="arr"><span class="sym">↓</span>'+(f.pre?'<span class="where">'+esc(f.pre)+'</span>':'')+w2+(f.where?'<span class="where">'+esc(f.where[0])+'</span>'+(slot(f.where[2],checked)||'<span class="where">'+esc(f.where[1])+'</span>'):'')+'</div>'}
+    const word=slot(f.id,checked)||'<b>'+esc(f.a)+'</b>';
+    const where=f.where?'<span class="where">'+esc(f.where[0])+' '+(slot(f.where[2],checked)||esc(f.where[1]))+'</span>':'';
+    const pre=f.pre?'<span class="where">'+esc(f.pre)+'</span>':'';
+    return'<div class="arr">'+(dir==="left"?'<span class="sym">'+sym+'</span>':'')+pre+word+where+(dir!=="left"?'<span class="sym">'+sym+'</span>':'')+'</div>';
+  };
+  let h="";
+  if(wide){
+    const F=FLOW,blankCell='<div></div>';
+    h=piece(F[0])+piece(F[1])+piece(F[2])+piece(F[3])+piece(F[4])+
+      blankCell+blankCell+blankCell+blankCell+piece(F[5],"down")+
+      piece(F[10])+piece(F[9],"left")+piece(F[8])+piece(F[7],"left")+piece(F[6]);
+  }else h=FLOW.map(f=>piece(f)).join("");
+  el.innerHTML=h;
+  el.querySelectorAll(".slot").forEach(b=>b.addEventListener("click",()=>{if(answered)return;const id=b.dataset.id;if(flowFill[id])delete flowFill[id];flowActive=id;drawFlow(false)}));
+  $("bank").querySelectorAll("button").forEach(b=>b.classList.toggle("used",Object.values(flowFill).includes(b.dataset.w)));
+  if(!checked)$("chk").disabled=flowBlanks.some(id=>!flowFill[id]);
+  fit();
+}
+function checkFlow(){
+  if(answered)return;
+  let right=0;
+  flowBlanks.forEach(id=>{const ok=flowFill[id]===ANS[id];addRung(ok);if(ok)right++;else if(!missed.includes(ANS[id]))missed.push(ANS[id])});
+  score=score; P.flow.tries++;if(right===flowBlanks.length)P.flow.perfect++;save();
+  answered=true;drawFlow(true);bar();
+  $("fb").innerHTML='<p>'+(right===5?'<span class="y">All 5 right!</span>':'<span>'+right+' of 5 right.</span> Corrections are shown.')+'</p>'+
+    '<button class="go" id="nx">'+(i+1<deck.length?"Next chart":"Finish")+'</button>';
+  $("nx").addEventListener("click",next);$("nx").focus();fit();
+}
+
+// ---------------- buttons
+$("play").addEventListener("click",()=>start());
+$("again").addEventListener("click",()=>start(missed.slice()));
+$("fresh").addEventListener("click",()=>start());
+for(const id of ["quit","menu","cback"])$(id).addEventListener("click",()=>show("start"));
+
+// study cards
+function drawCard(){
+  const w=cardOrder[ci];
+  $("flip").innerHTML='<div class="w">'+esc(w.w)+'</div>'+(showDef?'<div class="d">'+esc(w.d)+'</div>':'<div class="hint">Say what it means, then tap to check.</div>');
+  $("cn").textContent=ci+1;$("ct").textContent=cardOrder.length;
+}
+$("study").addEventListener("click",()=>{ci=0;showDef=false;show("cards");drawCard()});
+$("flip").addEventListener("click",()=>{showDef=!showDef;drawCard()});
+$("nextc").addEventListener("click",()=>{ci=(ci+1)%cardOrder.length;showDef=false;drawCard()});
+$("prev").addEventListener("click",()=>{ci=(ci-1+cardOrder.length)%cardOrder.length;showDef=false;drawCard()});
+$("shuf").addEventListener("click",()=>{cardOrder=shuffle(WORDS);ci=0;showDef=false;drawCard()});
+
+// reset with a typed confirmation
+function closeReset(){$("resetDlg").hidden=true;$("resetIn").value="";$("erase").disabled=true;$("resetBtn").focus()}
+$("resetBtn").addEventListener("click",()=>{$("resetDlg").hidden=false;$("keep").focus()});
+$("keep").addEventListener("click",closeReset);
+$("resetIn").addEventListener("input",()=>{$("erase").disabled=$("resetIn").value.trim().toUpperCase()!=="RESET"});
+$("erase").addEventListener("click",()=>{if($("resetIn").value.trim().toUpperCase()!=="RESET")return;P=blank();try{localStorage.removeItem(KEY)}catch(e){}closeReset();home()});
+$("resetDlg").addEventListener("click",e=>{if(e.target===$("resetDlg"))closeReset()});
+
+document.addEventListener("keydown",e=>{
+  if(!$("resetDlg").hidden){if(e.key==="Escape")closeReset();return}
+  if(!$("game").hidden){
+    if(e.target.tagName==="INPUT")return;
+    if(!answered&&mode!=="type"&&mode!=="flow"&&/^[1-4]$/.test(e.key))pick(+e.key-1);
+    else if(answered&&e.key==="Enter"&&document.activeElement?.id!=="nx"){e.preventDefault();next()}
+  }else if(!$("cards").hidden){
+    if(e.key==="ArrowRight")$("nextc").click();
+    else if(e.key==="ArrowLeft")$("prev").click();
+    else if(e.key===" "){e.preventDefault();$("flip").click()}
+  }
+});
+addEventListener("resize",()=>{if($("game").hidden)return;if(mode==="flow"&&$("flow"))drawFlow(answered);else fit()});
+}
+</script>
+</body>
+</html>
