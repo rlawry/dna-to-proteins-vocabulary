@@ -233,7 +233,8 @@ const MODEL_Q=[
   {id:"wH",q:"Which letter shows three mRNA bases read together?",a:"H",pool:LETTERS},
   {id:"wD",q:"Which letter is the opening the mRNA passes through?",a:"D",pool:LETTERS},
   {id:"wE",q:"Which letter shows where transcription happens?",a:"E",pool:LETTERS},
-  {id:"wK",q:"Which letter is the chain that folds into a 3-D shape?",a:"K",pool:LETTERS}
+  {id:"wK",q:"Which letter is a finished protein, folded into its 3-D shape?",a:"K",pool:LETTERS},
+  {id:"wJ",q:"Which letter is one building block of a protein?",a:"J",pool:LETTERS}
 ];
 
 // ---------------- flow chart
@@ -402,10 +403,31 @@ function pick(k){
   if(opts[k]!==it)bs[k].classList.add("wrong");
   result(opts[k]===it,it);
 }
+// forgiving spelling: close misspellings count, as long as the guess is not closer to a different word
+const MIRROR=new Set(["bd","db","pq","qp","bp","pb","dq","qd","mw","wm","nu","un","il","li","sz","zs"]);
+const same=(x,y)=>x===y||MIRROR.has(x+y);
+function lev(a,b){const m=a.length,n=b.length,D=Array.from({length:m+1},(_,x)=>Array.from({length:n+1},(_,y)=>x?(y?0:x):y));
+  for(let x=1;x<=m;x++)for(let y=1;y<=n;y++){D[x][y]=Math.min(D[x-1][y]+1,D[x][y-1]+1,D[x-1][y-1]+(same(a[x-1],b[y-1])?0:1));
+    if(x>1&&y>1&&same(a[x-1],b[y-2])&&same(a[x-2],b[y-1]))D[x][y]=Math.min(D[x][y],D[x-2][y-2]+1)}return D[m][n]}
+const allow=len=>len<=4?1:len<=7?2:3;
+// every singular and plural form of an answer counts as the answer
+const IRREG={nucleus:["nuclei"],determines:["determine","determined"],cytoplasm:["cytoplasms"]};
+function forms(a){const t=norm(a),f=new Set([t,t+"s",t+"es"]);
+  if(/es$/.test(t))f.add(t.slice(0,-2));if(/s$/.test(t))f.add(t.slice(0,-1));
+  (IRREG[t]||[]).forEach(x=>f.add(norm(x)));return[...f]}
+function closeness(v,item){return Math.min(...[item.w,...item.alt].flatMap(forms).map(t=>lev(v,t)))}
 function checkTyped(){
-  const it=deck[i],v=norm($("ti").value);if(!v)return;
+  const it=deck[i];
+  let v=norm($("ti").value.replace(/^\s*(the|a|an)\s+/i,""));if(!v)return;
   $("ti").readOnly=true;
-  result([it.w,...it.alt].some(a=>norm(a)===v),it);
+  const d=closeness(v,it);
+  const rival=WORDS.some(o=>o!==it&&closeness(v,o)<d);
+  const exact=[it.w,...it.alt].flatMap(forms).includes(v);
+  const ok=exact||(!rival&&d<=allow(norm(it.w).length));
+  addRung(ok);mark(it.w,ok);save();
+  if(!ok&&!missed.includes(it))missed.push(it);
+  feedback(ok,it.w);
+  if(ok&&!exact)$("fb").querySelector("p").innerHTML='<span class="y">Right!</span> Spelled: <b>'+esc(it.w)+'</b>';
 }
 function next(){ i++; i<deck.length?ask():finish() }
 function finish(){
@@ -454,13 +476,17 @@ function modelSVG(hl,arrow,reveal){
   const ch=[[510,178],[535,164],[560,178],[585,164],[610,178]];
   s+='<polyline points="'+ch.map(p=>p.join(",")).join(" ")+'" fill="none" stroke="var(--ink)" stroke-width="3"/>';
   ch.forEach((p,k)=>{s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="10" fill="var(--'+"CGATC"[k]+')" stroke="var(--ink)" stroke-width="1.5"/>'});
+  // a finished, folded protein (K)
+  const fold=[[700,62],[711,48],[726,40],[742,43],[755,53],[760,68],[753,82],[739,90],[723,88],[711,78],[719,64],[734,58],[747,66],[738,76],[725,74]];
+  s+='<polyline points="'+fold.map(p=>p.join(",")).join(" ")+'" fill="none" stroke="var(--ink)" stroke-width="2.5"/>';
+  fold.forEach((p,k)=>{s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="7" fill="var(--'+"CGATAGCTGACTGAT"[k]+')" stroke="var(--ink)" stroke-width="1.2"/>'});
   // arrows
   s+='<path d="M318 156 Q334 172 316 186" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M309 182 L316 190 L322 180 Z" fill="var(--ink)"/>'+num(1,352,172);
   s+='<path d="M548 252 Q512 238 506 200" fill="none" stroke="var(--ink)" stroke-width="2.5"/><path d="M499 205 L506 193 L512 205 Z" fill="var(--ink)"/>'+num(2,512,248);
   // letters
   s+=tag("A",60,78,82,117)+tag("B",201,70,201,103)+tag("C",520,350,520,294)+tag("D",428,176,378,207)+
      tag("E",70,388,110,330)+tag("F",470,52,505,98)+tag("G",730,222,688,248)+tag("H",770,362,721,322)+
-     tag("I",690,182,627,214)+tag("J",660,120,616,171)+tag("K",452,140,504,172);
+     tag("I",690,182,627,214)+tag("J",660,128,616,171)+tag("K",650,30,693,55);
   return '<svg viewBox="0 0 800 420" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Model of protein synthesis with parts labeled A to K and arrows 1 and 2">'+s+'</svg>';
 }
 function showModel(it,reveal){$("mdl").innerHTML=modelSVG(it.hl||(reveal&&it.a.length===1?it.a:null),it.arrow,reveal)}
